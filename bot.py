@@ -6,7 +6,7 @@ from discord.ext import commands
 
 # ===== CONFIGURAÇÃO (troque pelos seus valores) =====
 ID_CANAL_REGRAS = 1580084273992699976      # ID do canal de regras (só números)
-BANNER_URL = "https://github.com/Gal-DevJR/meu-bot-discord/blob/c3a47bf13cf252112d8ac9b234bf38495e92af17/imagens/banner.png"                           # link permanente da imagem do banner (pode ficar vazio)
+BANNER_URL = "https://raw.githubusercontent.com/Gal-DevJR/meu-bot-discord/main/imagens/banner.png"                           # link permanente da imagem do banner (pode ficar vazio)
 COR_EMBED = discord.Color.from_rgb(85, 107, 47)
 
 INTRO = "Para a convivência ser boa para todos, siga as regras abaixo:"
