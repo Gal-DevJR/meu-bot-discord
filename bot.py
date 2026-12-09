@@ -5,7 +5,7 @@ import discord
 from discord.ext import commands
 
 # ===== CONFIGURAÇÃO (troque pelos seus valores) =====
-ID_CANAL_REGRAS = 123456789012345678      # ID do canal de regras (só números)
+ID_CANAL_REGRAS = 1580084273992699976      # ID do canal de regras (só números)
 BANNER_URL = ""                           # link permanente da imagem do banner (pode ficar vazio)
 COR_EMBED = discord.Color.from_rgb(85, 107, 47)
 
