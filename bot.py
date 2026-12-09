@@ -6,7 +6,7 @@ from discord.ext import commands
 
 # ===== CONFIGURAÇÃO (troque pelos seus valores) =====
 ID_CANAL_REGRAS = 1580084273992699976      # ID do canal de regras (só números)
-BANNER_URL = "https://raw.githubusercontent.com/Gal-DevJR/meu-bot-discord/main/imagens/banner.png"                           # link permanente da imagem do banner (pode ficar vazio)
+BANNER_ARQUIVO = "imagens/banner.png"     # caminho da imagem dentro do repositório ("" = sem banner)
 COR_EMBED = discord.Color.from_rgb(85, 107, 47)
 
 INTRO = "Para a convivência ser boa para todos, siga as regras abaixo:"
@@ -19,6 +19,8 @@ REGRAS = [
 ]
 RODAPE = "O descumprimento das regras pode gerar aviso, mute ou banimento."
 # =====================================================
+
+PASTA_BOT = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__)
 
@@ -40,11 +42,18 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 
 regras_ok = False
 
-def montar_embeds(guild):
+def caminho_banner():
+    """Devolve o caminho do banner se o arquivo existir, senão None."""
+    if not BANNER_ARQUIVO:
+        return None
+    caminho = os.path.join(PASTA_BOT, BANNER_ARQUIVO)
+    return caminho if os.path.isfile(caminho) else None
+
+def montar_embeds(guild, tem_banner):
     embeds = []
-    if BANNER_URL:
+    if tem_banner:
         banner = discord.Embed(color=COR_EMBED)
-        banner.set_image(url=BANNER_URL)
+        banner.set_image(url="attachment://banner.png")
         embeds.append(banner)
     texto = (
         f"Bem-vindo ao **{guild.name}**! 🪖\n\n"
@@ -68,7 +77,15 @@ async def on_ready():
         print("Canal de regras não encontrado. Confira o ID_CANAL_REGRAS.")
         return
 
-    embeds = montar_embeds(canal.guild)
+    caminho = caminho_banner()
+    if BANNER_ARQUIVO and caminho is None:
+        print(f"Banner não encontrado em '{BANNER_ARQUIVO}'. Confira se o arquivo está no repositório com esse nome.")
+
+    embeds = montar_embeds(canal.guild, caminho is not None)
+
+    def arquivos():
+        # o arquivo só pode ser usado uma vez, então criamos um novo a cada envio
+        return [discord.File(caminho, filename="banner.png")] if caminho else []
 
     try:
         msg = None
@@ -78,11 +95,11 @@ async def on_ready():
                 break
 
         if msg:
-            await msg.edit(embeds=embeds)
+            await msg.edit(embeds=embeds, attachments=arquivos())
         else:
-            await canal.send(embeds=embeds)
+            await canal.send(embeds=embeds, files=arquivos())
     except discord.Forbidden:
-        print("Sem permissão no canal de regras (Ver Canal, Enviar Mensagens, Inserir Links, Ler Histórico de Mensagens).")
+        print("Sem permissão no canal de regras (Ver Canal, Enviar Mensagens, Inserir Links, Anexar Arquivos, Ler Histórico de Mensagens).")
         return
 
     regras_ok = True
