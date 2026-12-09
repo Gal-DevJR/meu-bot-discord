@@ -7,7 +7,7 @@ from discord.ext import commands
 # ===== CONFIGURAÇÃO (troque pelos seus valores) =====
 ID_CANAL_REGRAS = 1580084273992699976      # ID do canal de regras (só números)
 BANNER_ARQUIVO = "imagens/banner.png"     # caminho da imagem dentro do repositório ("" = sem banner)
-COR_EMBED = discord.Color.from_rgb(85, 107, 47)
+COR_EMBED = discord.Color(0xFFDD00)
 
 INTRO = "Para a convivência ser boa para todos, siga as regras abaixo:"
 REGRAS = [
