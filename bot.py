@@ -6,7 +6,6 @@ from discord.ext import commands
 
 # ===== CONFIGURAÇÃO (troque pelos seus valores) =====
 ID_CANAL_REGRAS = 123456789012345678      # ID do canal de regras (só números)
-ID_CARGO_VERIFICADO = 123456789012345678  # ID do cargo que libera o servidor
 BANNER_URL = ""                           # link permanente da imagem do banner (pode ficar vazio)
 COR_EMBED = discord.Color.from_rgb(85, 107, 47)
 
@@ -18,7 +17,7 @@ REGRAS = [
     "**4. Jogo limpo.** Sem cheat ou exploit nos servidores do clã.",
     "**5. Siga a staff.** Discordou? Fale no privado, não no chat.",
 ]
-RODAPE_CHAMADA = "**Reaja com ✅ abaixo se concorda com as regras e libere o servidor.**"
+RODAPE = "O descumprimento das regras pode gerar aviso, mute ou banimento."
 # =====================================================
 
 app = Flask(__name__)
@@ -40,7 +39,6 @@ intents.message_content = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 regras_ok = False
-msg_regras_id = None
 
 def montar_embeds(guild):
     embeds = []
@@ -52,22 +50,22 @@ def montar_embeds(guild):
         f"Bem-vindo ao **{guild.name}**! 🪖\n\n"
         f"{INTRO}\n\n"
         + "\n\n".join(f"➤ {r}" for r in REGRAS)
-        + "\n\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n"
-        + RODAPE_CHAMADA
     )
-    embeds.append(discord.Embed(description=texto, color=COR_EMBED))
+    corpo = discord.Embed(description=texto, color=COR_EMBED)
+    corpo.set_footer(text=RODAPE)
+    embeds.append(corpo)
     return embeds
 
 @bot.event
 async def on_ready():
-    global regras_ok, msg_regras_id
+    global regras_ok
     print(f"Bot ligado como: {bot.user}")
     if regras_ok:
         return
 
     canal = bot.get_channel(ID_CANAL_REGRAS)
     if canal is None:
-        print("Canal de regras não encontrado.")
+        print("Canal de regras não encontrado. Confira o ID_CANAL_REGRAS.")
         return
 
     embeds = montar_embeds(canal.guild)
@@ -82,45 +80,12 @@ async def on_ready():
         if msg:
             await msg.edit(embeds=embeds)
         else:
-            msg = await canal.send(embeds=embeds)
-
-        await msg.add_reaction("✅")
+            await canal.send(embeds=embeds)
     except discord.Forbidden:
-        print("Sem permissão no canal de regras (Ver Canal, Enviar Mensagens, Inserir Links, Ler Histórico, Adicionar Reações).")
+        print("Sem permissão no canal de regras (Ver Canal, Enviar Mensagens, Inserir Links, Ler Histórico de Mensagens).")
         return
 
-    msg_regras_id = msg.id
     regras_ok = True
-
-@bot.event
-async def on_raw_reaction_add(payload):
-    if payload.message_id != msg_regras_id or str(payload.emoji) != "✅":
-        return
-    if payload.user_id == bot.user.id:
-        return
-
-    guild = bot.get_guild(payload.guild_id)
-    if guild is None:
-        return
-    cargo = guild.get_role(ID_CARGO_VERIFICADO)
-    if cargo is None:
-        print("Cargo verificado não encontrado. Confira o ID_CARGO_VERIFICADO.")
-        return
-
-    membro = payload.member
-    if membro is None:
-        try:
-            membro = await guild.fetch_member(payload.user_id)
-        except discord.HTTPException:
-            print("Membro não encontrado.")
-            return
-    if membro.bot:
-        return
-
-    try:
-        await membro.add_roles(cargo)
-    except discord.Forbidden:
-        print("Sem permissão: o cargo do bot precisa estar ACIMA do cargo verificado e ter Gerenciar Cargos.")
 
 @bot.command()
 async def oi(ctx):
