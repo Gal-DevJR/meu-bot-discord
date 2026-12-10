@@ -13,7 +13,7 @@ from textos.mensagens import (
 # CONFIGURAÇÃO: o que você troca no dia a dia
 # (os textos ficam em textos/mensagens.py)
 # ============================================================
-ID_CANAL_REGRAS = 123456789012345678    # ID do canal de regras (só números)
+ID_CANAL_REGRAS = 1580084273992699976    # ID do canal de regras (só números)
 BANNER_ARQUIVO = "imagens/banner.png"   # caminho da imagem no repositório ("" = sem banner)
 COR_EMBED = discord.Color(0xFFDD00)     # amarelo #FFDD00 (barra lateral dos embeds)
 
