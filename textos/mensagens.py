@@ -76,3 +76,14 @@ NUMEROS = ["❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾", "❿",
            "⓫", "⓬", "⓭", "⓮", "⓯", "⓰", "⓱", "⓲", "⓳", "⓴"]
 
 RESPOSTA_OI = "Fala, {usuario}!"
+
+BOAS_VINDAS_TITULO = "Bem-vindo à AZOV"
+
+LORE = """
+ESCREVA AQUI A LORE DO GRUPO
+"""
+
+CONFIRMACAO_DM = (
+    "✅ Seu alistamento foi enviado! "
+    "Nossa equipe vai analisar e entrar em contato por aqui."
+)
