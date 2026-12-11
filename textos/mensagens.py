@@ -87,3 +87,28 @@ CONFIRMACAO_DM = (
     "✅ Seu alistamento foi enviado! "
     "Nossa equipe vai analisar e entrar em contato por aqui."
 )
+
+
+# ============================================================
+# BOAS-VINDAS E ALISTAMENTO
+# ============================================================
+BOAS_VINDAS_TITULO = "Bem-vindo à AZOV"
+
+LORE = """
+ESCREVA AQUI A LORE DO GRUPO
+"""
+
+CONFIRMACAO_DM = (
+    "✅ Seu alistamento foi enviado! "
+    "Nossa equipe vai analisar e entrar em contato por aqui."
+)
+
+MSG_APROVADO = (
+    "🎖️ Seu alistamento foi **aprovado**! "
+    "Você agora é Recruta da AZOV. Bem-vindo à brigada!"
+)
+
+MSG_REPROVADO = (
+    "Seu alistamento não foi aprovado desta vez. "
+    "Obrigado pelo interesse na AZOV."
+)
