@@ -22,9 +22,9 @@ from textos.mensagens import (
 # (nunca cole o ID depois do 0, senão o bot não liga).
 # ============================================================
 ID_CANAL_REGRAS = 1580084273992699976     # canal de regras
-ID_CANAL_BOAS_VINDAS = 1580095543558938654  # canal de boas-vindas (cole o ID no lugar do 0)
+ID_CANAL_BOAS_VINDAS = 1580095543558938654 # canal de boas-vindas (cole o ID no lugar do 0)
 ID_CANAL_ALISTAMENTOS = 1580738698100744304  # canal PRIVADO onde chegam as fichas
-ID_CARGO_RECRUTA = 1580467761119895593       # cargo Recruta (cole o ID no lugar do 0)
+ID_CARGO_RECRUTA = 1580467761119895593        # cargo Recruta (cole o ID no lugar do 0)
 BANNER_ARQUIVO = "imagens/banner.png"    # caminho da imagem no repositório ("" = sem banner)
 COR_EMBED = discord.Color(0xFFDD00)      # amarelo #FFDD00
 COR_APROVADO = discord.Color(0x2ECC71)   # verde
@@ -414,7 +414,15 @@ class FormularioAlistamento(discord.ui.Modal, title="Alistamento AZOV"):
 
 class BotaoAlistamento(discord.ui.View):
     def __init__(self):
-        super().__init__(timeout=None)  # o botão nunca expira
+        super().__init__(timeout=None)  # os botões nunca expiram
+        # botão que leva ao site de alistamento (só aparece se SITE_URL estiver configurado)
+        if SITE_URL:
+            self.add_item(discord.ui.Button(
+                label="Alistar-se pelo site",
+                style=discord.ButtonStyle.link,
+                url=f"{SITE_URL}/alistamento",
+                emoji="🌐",
+            ))
 
     @discord.ui.button(
         label="Alistar-se",
