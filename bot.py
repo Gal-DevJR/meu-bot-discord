@@ -16,7 +16,7 @@ from textos.mensagens import (
 # ============================================================
 ID_CANAL_REGRAS = 1580084273992699976    # ID do canal de regras (só números)
 ID_CANAL_BOAS_VINDAS = 1580095543558938654   # ID do canal de boas-vindas (troque o 0)
-ID_CANAL_ALISTAMENTOS = 01580738698100744304  # ID do canal PRIVADO onde chegam as fichas (troque o 0)
+ID_CANAL_ALISTAMENTOS = 1580738698100744304  # ID do canal PRIVADO onde chegam as fichas (troque o 0)
 BANNER_ARQUIVO = "imagens/banner.png"   # caminho da imagem no repositório ("" = sem banner)
 COR_EMBED = discord.Color(0xFFDD00)     # amarelo #FFDD00 (barra lateral dos embeds)
 
