@@ -1,34 +1,182 @@
+import json
 import os
+import secrets
+import urllib.parse
+import urllib.request
 from threading import Thread
 
 import discord
 from discord.ext import commands
-from flask import Flask
+from flask import Flask, redirect, render_template_string, request, session
 
 from textos.mensagens import (
     TITULO, BEM_VINDO, INTRO, REGRAS, NOTA, NUMEROS, RESPOSTA_OI,
     BOAS_VINDAS_TITULO, LORE, CONFIRMACAO_DM,
+    MSG_APROVADO, MSG_REPROVADO,
 )
 
 # ============================================================
 # CONFIGURAÇÃO: o que você troca no dia a dia
 # (os textos ficam em textos/mensagens.py)
+# IDs: só números. Onde está 0, APAGUE o 0 e cole o ID no lugar
+# (nunca cole o ID depois do 0, senão o bot não liga).
 # ============================================================
-ID_CANAL_REGRAS = 1580084273992699976    # ID do canal de regras (só números)
-ID_CANAL_BOAS_VINDAS = 1580095543558938654   # ID do canal de boas-vindas (troque o 0)
-ID_CANAL_ALISTAMENTOS = 1580738698100744304  # ID do canal PRIVADO onde chegam as fichas (troque o 0)
-BANNER_ARQUIVO = "imagens/banner.png"   # caminho da imagem no repositório ("" = sem banner)
-COR_EMBED = discord.Color(0xFFDD00)     # amarelo #FFDD00 (barra lateral dos embeds)
+ID_CANAL_REGRAS = 1580084273992699976     # canal de regras
+ID_CANAL_BOAS_VINDAS = 1580095543558938654  # canal de boas-vindas (cole o ID no lugar do 0)
+ID_CANAL_ALISTAMENTOS = 1580738698100744304  # canal PRIVADO onde chegam as fichas
+ID_CARGO_RECRUTA = 1580467761119895593       # cargo Recruta (cole o ID no lugar do 0)
+BANNER_ARQUIVO = "imagens/banner.png"    # caminho da imagem no repositório ("" = sem banner)
+COR_EMBED = discord.Color(0xFFDD00)      # amarelo #FFDD00
+COR_APROVADO = discord.Color(0x2ECC71)   # verde
+COR_REPROVADO = discord.Color(0xE74C3C)  # vermelho
 
 # ============================================================
-# SERVIDOR WEB: serve só para a hospedagem aceitar o bot
+# SERVIDOR WEB: mantém o bot de pé e roda o site de alistamento
 # ============================================================
 app = Flask(__name__)
+
+# --- login com Discord (os valores vêm das variáveis do Render) ---
+CLIENT_ID = os.environ.get("DISCORD_CLIENT_ID")
+CLIENT_SECRET = os.environ.get("DISCORD_CLIENT_SECRET")
+SITE_URL = (os.environ.get("SITE_URL") or "").rstrip("/")
+REDIRECT_URI = f"{SITE_URL}/callback"
+LOGIN_CONFIGURADO = all(
+    [CLIENT_ID, CLIENT_SECRET, SITE_URL, os.environ.get("SECRET_KEY")]
+)
+
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_SECURE=SITE_URL.startswith("https://"),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+
+if not LOGIN_CONFIGURADO:
+    print(
+        "Login do site desativado: faltam variáveis no Render "
+        "(DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, SECRET_KEY, SITE_URL)."
+    )
+
+PAGINA = """
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alistamento AZOV</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center;
+         justify-content:center; background:#0d0d0f; color:#eee;
+         font-family: system-ui, sans-serif; }
+  .caixa { max-width:420px; width:90%; padding:32px; background:#16161a;
+           border:1px solid #333; border-top:4px solid #FFDD00;
+           border-radius:10px; text-align:center; }
+  h1 { color:#FFDD00; margin-top:0; }
+  .botao { display:inline-block; margin-top:16px; padding:12px 24px;
+           background:#FFDD00; color:#111; font-weight:700;
+           text-decoration:none; border-radius:8px; }
+  .sec { color:#999; font-size:14px; }
+</style>
+</head>
+<body>
+  <div class="caixa">
+    <h1>Alistamento AZOV</h1>
+    {% if usuario %}
+      <p>Você entrou como <strong>{{ usuario.nome }}</strong>.</p>
+      <p class="sec">Login funcionando! O formulário vem na próxima etapa.</p>
+      <a class="sec" href="/logout">Sair</a>
+    {% else %}
+      <p>Para se alistar, confirme quem você é com sua conta do Discord.</p>
+      <a class="botao" href="/login">Entrar com o Discord</a>
+      {% if erro %}<p class="sec">{{ erro }}</p>{% endif %}
+    {% endif %}
+  </div>
+</body>
+</html>
+"""
+
+
+def chamar_discord(url, dados=None, token=None):
+    """Faz uma chamada simples à API do Discord e devolve a resposta em JSON."""
+    cabecalhos = {"User-Agent": "AzovBot (site de alistamento, 1.0)"}
+    corpo = None
+    if dados is not None:
+        corpo = urllib.parse.urlencode(dados).encode()
+        cabecalhos["Content-Type"] = "application/x-www-form-urlencoded"
+    if token:
+        cabecalhos["Authorization"] = f"Bearer {token}"
+    pedido = urllib.request.Request(url, data=corpo, headers=cabecalhos)
+    with urllib.request.urlopen(pedido, timeout=10) as resposta:
+        return json.loads(resposta.read().decode())
 
 
 @app.route("/")
 def home():
+    # esta página é usada pelo monitor de ping: não mexa
     return "Bot está online!"
+
+
+@app.route("/alistamento")
+def alistamento():
+    return render_template_string(
+        PAGINA,
+        usuario=session.get("usuario"),
+        erro=session.pop("erro", None),
+    )
+
+
+@app.route("/login")
+def login():
+    if not LOGIN_CONFIGURADO:
+        session["erro"] = "Login indisponível no momento. Avise a staff."
+        return redirect("/alistamento")
+    estado = secrets.token_urlsafe(16)
+    session["estado_oauth"] = estado
+    parametros = urllib.parse.urlencode({
+        "client_id": CLIENT_ID,
+        "redirect_uri": REDIRECT_URI,
+        "response_type": "code",
+        "scope": "identify",
+        "state": estado,
+    })
+    return redirect(f"https://discord.com/oauth2/authorize?{parametros}")
+
+
+@app.route("/callback")
+def callback():
+    esperado = session.pop("estado_oauth", None)
+    if request.args.get("error") or not esperado or request.args.get("state") != esperado:
+        session["erro"] = "Login cancelado ou expirado. Tente de novo."
+        return redirect("/alistamento")
+
+    try:
+        token = chamar_discord(
+            "https://discord.com/api/oauth2/token",
+            dados={
+                "client_id": CLIENT_ID,
+                "client_secret": CLIENT_SECRET,
+                "grant_type": "authorization_code",
+                "code": request.args.get("code", ""),
+                "redirect_uri": REDIRECT_URI,
+            },
+        )["access_token"]
+        usuario = chamar_discord("https://discord.com/api/users/@me", token=token)
+    except Exception as erro:
+        print(f"Erro no login com Discord: {erro}")
+        session["erro"] = "Não consegui confirmar sua conta. Tente de novo."
+        return redirect("/alistamento")
+
+    session["usuario"] = {
+        "id": str(usuario["id"]),
+        "nome": usuario.get("global_name") or usuario["username"],
+    }
+    return redirect("/alistamento")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/alistamento")
 
 
 def manter_online():
@@ -104,6 +252,100 @@ async def publicar_regras(canal):
 
 
 # ============================================================
+# APROVAR / REPROVAR (botões que ficam na ficha)
+# ============================================================
+async def decidir(interaction: discord.Interaction, aprovado: bool):
+    # só quem tem "Gerenciar Cargos" pode decidir
+    if not interaction.user.guild_permissions.manage_roles:
+        await interaction.response.send_message(
+            "Só a staff pode decidir alistamentos.", ephemeral=True
+        )
+        return
+
+    # avisa o Discord que estamos trabalhando (evita erro de "demorou demais")
+    await interaction.response.defer()
+
+    ficha = interaction.message.embeds[0]
+
+    # o ID do candidato fica guardado no rodapé da ficha
+    try:
+        id_candidato = int(ficha.footer.text.split(":")[1].strip())
+    except (AttributeError, IndexError, ValueError):
+        await interaction.followup.send(
+            "❌ Não consegui identificar o candidato nesta ficha.", ephemeral=True
+        )
+        return
+
+    try:
+        membro = await interaction.guild.fetch_member(id_candidato)
+    except discord.NotFound:
+        await interaction.followup.send(
+            "❌ Essa pessoa não está mais no servidor.", ephemeral=True
+        )
+        return
+
+    # se aprovado, entrega o cargo ANTES de mudar a ficha
+    if aprovado:
+        cargo = interaction.guild.get_role(ID_CARGO_RECRUTA)
+        if cargo is None:
+            await interaction.followup.send(
+                "❌ Cargo Recruta não encontrado. Confira o ID_CARGO_RECRUTA.",
+                ephemeral=True,
+            )
+            return
+        try:
+            await membro.add_roles(cargo, reason="Alistamento aprovado")
+        except discord.Forbidden:
+            await interaction.followup.send(
+                "❌ Não consegui dar o cargo. Coloque o cargo do bot ACIMA do cargo "
+                "Recruta na lista de cargos e confira se ele tem 'Gerenciar Cargos'.",
+                ephemeral=True,
+            )
+            return
+
+    # avisa o candidato por mensagem privada
+    texto = MSG_APROVADO if aprovado else MSG_REPROVADO
+    try:
+        await membro.send(texto)
+        dm_ok = True
+    except discord.Forbidden:
+        dm_ok = False
+
+    # atualiza a ficha: cor nova, decisão registrada e botões removidos
+    nova = ficha.copy()
+    nova.color = COR_APROVADO if aprovado else COR_REPROVADO
+    status = "✅ Aprovado" if aprovado else "❌ Reprovado"
+    nova.add_field(
+        name="Decisão",
+        value=f"{status} por {interaction.user.mention}",
+        inline=False,
+    )
+    await interaction.edit_original_response(embed=nova, view=None)
+
+    if not dm_ok:
+        await interaction.followup.send(
+            "Decisão registrada, mas não consegui avisar o candidato "
+            "(as DMs dele estão fechadas).",
+            ephemeral=True,
+        )
+
+
+class BotoesDecisao(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)  # os botões nunca expiram
+
+    @discord.ui.button(label="Aprovar", style=discord.ButtonStyle.success,
+                       emoji="✅", custom_id="azov_aprovar")
+    async def aprovar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await decidir(interaction, aprovado=True)
+
+    @discord.ui.button(label="Reprovar", style=discord.ButtonStyle.danger,
+                       emoji="❌", custom_id="azov_reprovar")
+    async def reprovar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await decidir(interaction, aprovado=False)
+
+
+# ============================================================
 # ALISTAMENTO: formulário (aparece ao clicar no botão)
 # ============================================================
 class FormularioAlistamento(discord.ui.Modal, title="Alistamento AZOV"):
@@ -146,9 +388,11 @@ class FormularioAlistamento(discord.ui.Modal, title="Alistamento AZOV"):
         ficha.add_field(name="Experiência", value=self.experiencia.value, inline=False)
         ficha.add_field(name="Horários", value=self.horario.value, inline=False)
         ficha.add_field(name="Motivo", value=self.motivo.value, inline=False)
+        # o bot lê este ID quando alguém clica em Aprovar/Reprovar (não apague)
+        ficha.set_footer(text=f"ID do candidato: {interaction.user.id}")
 
         try:
-            await canal.send(embed=ficha)
+            await canal.send(embed=ficha, view=BotoesDecisao())
         except discord.Forbidden:
             print("Sem permissão no canal de alistamentos (Ver Canal, Enviar Mensagens, Inserir Links).")
             await interaction.followup.send(
@@ -216,8 +460,9 @@ ja_publicou = False  # evita repetir tudo se o Discord reconectar
 
 @bot.event
 async def setup_hook():
-    # faz o botão continuar funcionando depois que o bot reinicia
+    # faz os botões continuarem funcionando depois que o bot reinicia
     bot.add_view(BotaoAlistamento())
+    bot.add_view(BotoesDecisao())
 
 
 @bot.event
