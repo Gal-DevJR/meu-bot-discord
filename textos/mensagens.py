@@ -77,10 +77,16 @@ NUMEROS = ["❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾", "❿",
 
 RESPOSTA_OI = "Fala, {usuario}!"
 
-BOAS_VINDAS_TITULO = "Bem-vindo à AZOV"
+BOAS_VINDAS_TITULO = "Bem-vindo ao AZOV"
 
 LORE = """
-ESCREVA AQUI A LORE DO GRUPO
+Sua jornada começa aqui.
+
+Antes de prosseguir, reserve um momento para conhecer as regras da comunidade e realizar seu alistamento. Nossa equipe estará disponível para orientar você durante esse processo.
+
+Após concluir sua entrada, familiarize-se com os canais, conheça os demais membros e encontre seu lugar na comunidade.
+
+Boa permanência.
 """
 
 CONFIRMACAO_DM = (
@@ -92,10 +98,16 @@ CONFIRMACAO_DM = (
 # ============================================================
 # BOAS-VINDAS E ALISTAMENTO
 # ============================================================
-BOAS_VINDAS_TITULO = "Bem-vindo à AZOV"
+BOAS_VINDAS_TITULO = "Bem-vindo ao AZOV"
 
 LORE = """
-ESCREVA AQUI A LORE DO GRUPO
+Sua jornada começa aqui.
+
+Antes de prosseguir, reserve um momento para conhecer as regras da comunidade e realizar seu alistamento. Nossa equipe estará disponível para orientar você durante esse processo.
+
+Após concluir sua entrada, familiarize-se com os canais, conheça os demais membros e encontre seu lugar na comunidade.
+
+Boa permanência.
 """
 
 CONFIRMACAO_DM = (
@@ -104,11 +116,19 @@ CONFIRMACAO_DM = (
 )
 
 MSG_APROVADO = (
-    "🎖️ Seu alistamento foi **aprovado**! "
-    "Você agora é Recruta da AZOV. Bem-vindo à brigada!"
+    "**ALISTAMENTO APROVADO**\n\n"
+    "Sua ficha foi analisada e aprovada. Você agora faz parte do AZOV.\n\n"
+    "Recomendamos que comece conhecendo os canais da comunidade, leia as orientações "
+    "iniciais e familiarize-se com a organização dos esquadrões.\n\n"
+    "A partir daqui, conte com a equipe para ajudar nos seus primeiros passos.\n\n"
+    "**Seja bem-vindo ao AZOV!**"
 )
 
 MSG_REPROVADO = (
-    "Seu alistamento não foi aprovado desta vez. "
-    "Obrigado pelo interesse na AZOV."
+    "**ALISTAMENTO NÃO APROVADO**\n\n"
+    "Após a análise, informamos que sua ficha de alistamento não foi aprovada neste momento.\n\n"
+    "Caso tenha dúvidas sobre a decisão, entre em contato com a administração para obter "
+    "esclarecimentos.\n\n"
+    "Agradecemos pelo interesse em fazer parte do AZOV e desejamos boa sorte em suas "
+    "próximas oportunidades."
 )
