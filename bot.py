@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import secrets
@@ -7,7 +8,7 @@ from threading import Thread
 
 import discord
 from discord.ext import commands
-from flask import Flask, redirect, render_template_string, request, session
+from flask import Flask, redirect, render_template, request, send_from_directory, session
 
 from textos.mensagens import (
     TITULO, BEM_VINDO, INTRO, REGRAS, NOTA, NUMEROS, RESPOSTA_OI,
@@ -22,9 +23,9 @@ from textos.mensagens import (
 # (nunca cole o ID depois do 0, senão o bot não liga).
 # ============================================================
 ID_CANAL_REGRAS = 1580084273992699976     # canal de regras
-ID_CANAL_BOAS_VINDAS = 1580095543558938654 # canal de boas-vindas (cole o ID no lugar do 0)
+ID_CANAL_BOAS_VINDAS = 1580095543558938654  # canal de boas-vindas (cole o ID no lugar do 0)
 ID_CANAL_ALISTAMENTOS = 1580738698100744304  # canal PRIVADO onde chegam as fichas
-ID_CARGO_RECRUTA = 1580467761119895593        # cargo Recruta (cole o ID no lugar do 0)
+ID_CARGO_RECRUTA = 1580467761119895593       # cargo Recruta (cole o ID no lugar do 0)
 BANNER_ARQUIVO = "imagens/banner.png"    # caminho da imagem no repositório ("" = sem banner)
 COR_EMBED = discord.Color(0xFFDD00)      # amarelo #FFDD00
 COR_APROVADO = discord.Color(0x2ECC71)   # verde
@@ -33,6 +34,8 @@ COR_REPROVADO = discord.Color(0xE74C3C)  # vermelho
 # ============================================================
 # SERVIDOR WEB: mantém o bot de pé e roda o site de alistamento
 # ============================================================
+PASTA = os.path.dirname(os.path.abspath(__file__))
+
 app = Flask(__name__)
 
 # --- login com Discord (os valores vêm das variáveis do Render) ---
@@ -57,45 +60,6 @@ if not LOGIN_CONFIGURADO:
         "(DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, SECRET_KEY, SITE_URL)."
     )
 
-PAGINA = """
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alistamento AZOV</title>
-<style>
-  body { margin:0; min-height:100vh; display:flex; align-items:center;
-         justify-content:center; background:#0d0d0f; color:#eee;
-         font-family: system-ui, sans-serif; }
-  .caixa { max-width:420px; width:90%; padding:32px; background:#16161a;
-           border:1px solid #333; border-top:4px solid #FFDD00;
-           border-radius:10px; text-align:center; }
-  h1 { color:#FFDD00; margin-top:0; }
-  .botao { display:inline-block; margin-top:16px; padding:12px 24px;
-           background:#FFDD00; color:#111; font-weight:700;
-           text-decoration:none; border-radius:8px; }
-  .sec { color:#999; font-size:14px; }
-</style>
-</head>
-<body>
-  <div class="caixa">
-    <h1>Alistamento AZOV</h1>
-    {% if usuario %}
-      <p>Você entrou como <strong>{{ usuario.nome }}</strong>.</p>
-      <p class="sec">Login funcionando! O formulário vem na próxima etapa.</p>
-      <a class="sec" href="/logout">Sair</a>
-    {% else %}
-      <p>Para se alistar, confirme quem você é com sua conta do Discord.</p>
-      <a class="botao" href="/login">Entrar com o Discord</a>
-      {% if erro %}<p class="sec">{{ erro }}</p>{% endif %}
-    {% endif %}
-  </div>
-</body>
-</html>
-"""
-
-
 def chamar_discord(url, dados=None, token=None):
     """Faz uma chamada simples à API do Discord e devolve a resposta em JSON."""
     cabecalhos = {"User-Agent": "AzovBot (site de alistamento, 1.0)"}
@@ -116,13 +80,6 @@ def home():
     return "Bot está online!"
 
 
-@app.route("/alistamento")
-def alistamento():
-    return render_template_string(
-        PAGINA,
-        usuario=session.get("usuario"),
-        erro=session.pop("erro", None),
-    )
 
 
 @app.route("/login")
@@ -176,6 +133,97 @@ def callback():
 @app.route("/logout")
 def logout():
     session.clear()
+    return redirect("/alistamento")
+
+
+DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
+TURNOS = ["Madrugada", "Manhã", "Tarde", "Noite"]
+ESQUADROES = ["Assalto", "Suporte", "Reconhecimento", "Blindados", "Aviação"]
+
+
+def limpar(texto, limite):
+    texto = "".join(c for c in (texto or "") if c.isprintable() or c == "\n")
+    return texto.strip()[:limite]
+
+
+@app.route("/alistamento")
+def alistamento():
+    session.setdefault("csrf", secrets.token_hex(16))
+    return render_template(
+        "alistamento.html",
+        usuario=session.get("usuario"),
+        erro=session.pop("erro", None),
+        enviado=session.pop("enviado", None),
+        csrf=session["csrf"],
+    )
+
+
+@app.route("/banner/alistamento.png")
+def banner_alistamento():
+    return send_from_directory(os.path.join(PASTA, "imagens"), "alistamento.png", max_age=86400)
+
+@app.route("/enviar", methods=["POST"])
+def enviar():
+    def voltar(mensagem):
+        session["erro"] = mensagem
+        return redirect("/alistamento")
+
+    f = request.form
+    usuario = session.get("usuario")
+    if not usuario:
+        return voltar("Entre com o Discord para se alistar.")
+    if f.get("csrf") != session.get("csrf") or f.get("site"):
+        return voltar("Não foi possível enviar. Atualize a página e tente de novo.")
+
+    nome = limpar(f.get("nome"), 50)
+    idade = limpar(f.get("idade"), 3)
+    experiencia = limpar(f.get("experiencia"), 500)
+    motivo = limpar(f.get("motivo"), 800)
+    esquadrao = f.get("esquadrao")
+    mic = f.get("mic")
+
+    if not (nome and experiencia and motivo and f.get("regras")):
+        return voltar("Preencha todos os campos e aceite as regras.")
+    if not (idade.isdigit() and 13 <= int(idade) <= 99):
+        return voltar("Informe uma idade válida (a partir de 13 anos).")
+    if esquadrao not in ESQUADROES or mic not in ("Sim", "Não"):
+        return voltar("Escolha o esquadrão e informe se tem microfone.")
+
+    marcados = {}
+    for valor in f.getlist("disp"):
+        dia, _, turno = valor.partition("|")
+        if dia in DIAS and turno in TURNOS:
+            marcados.setdefault(dia, set()).add(turno)
+    if not marcados:
+        return voltar("Marque ao menos um dia e turno de disponibilidade.")
+    disponibilidade = "\n".join(
+        f"{d}: " + ", ".join(t.lower() for t in TURNOS if t in marcados[d])
+        for d in DIAS if d in marcados
+    )
+
+    dados = {
+        "nome": nome, "idade": idade, "esquadrao": esquadrao, "mic": mic,
+        "experiencia": experiencia, "motivo": motivo,
+        "disponibilidade": disponibilidade,
+    }
+    try:
+        if not bot.is_ready():
+            raise RuntimeError("o bot ainda não está pronto")
+        status, dm_ok = asyncio.run_coroutine_threadsafe(
+            registrar_alistamento(int(usuario["id"]), dados), bot.loop
+        ).result(timeout=25)
+    except Exception as erro:
+        print(f"Erro ao enviar alistamento: {erro}")
+        return voltar("Não consegui enviar agora. Tente de novo em instantes.")
+
+    if status == "fora":
+        return voltar("Você precisa estar no servidor da Азов para se alistar.")
+    if status == "pendente":
+        return voltar("Você já tem um alistamento em análise.")
+    if status != "ok":
+        return voltar("Não consegui enviar agora. Avise a staff.")
+
+    session["enviado"] = {"dm": dm_ok}
     return redirect("/alistamento")
 
 
@@ -348,68 +396,42 @@ class BotoesDecisao(discord.ui.View):
 # ============================================================
 # ALISTAMENTO: formulário (aparece ao clicar no botão)
 # ============================================================
-class FormularioAlistamento(discord.ui.Modal, title="Alistamento AZOV"):
-    nome = discord.ui.TextInput(label="Nome / codinome", max_length=50)
-    experiencia = discord.ui.TextInput(
-        label="Experiência em Arma Reforger",
-        style=discord.TextStyle.paragraph,
-        max_length=500,
-    )
-    horario = discord.ui.TextInput(
-        label="Dias e horários em que costuma jogar",
-        max_length=200,
-    )
-    motivo = discord.ui.TextInput(
-        label="Por que quer entrar na AZOV?",
-        style=discord.TextStyle.paragraph,
-        max_length=800,
-    )
+async def registrar_alistamento(id_usuario, d):
+    """Recebe o que veio do site e posta a ficha (com Aprovar/Reprovar) no canal da staff."""
+    canal = bot.get_channel(ID_CANAL_ALISTAMENTOS)
+    if canal is None:
+        print("Canal de alistamentos não encontrado. Confira o ID_CANAL_ALISTAMENTOS.")
+        return "erro", False
+    try:
+        membro = await canal.guild.fetch_member(id_usuario)
+    except discord.NotFound:
+        return "fora", False
 
-    async def on_submit(self, interaction: discord.Interaction):
-        # avisa o Discord que estamos trabalhando (evita erro de "demorou demais")
-        await interaction.response.defer(ephemeral=True)
+    # já existe uma ficha desta pessoa ainda sem decisão?
+    marca = f"ID do candidato: {id_usuario}"
+    async for msg in canal.history(limit=200):
+        if msg.author == bot.user and msg.embeds and msg.embeds[0].footer.text == marca:
+            if not any(c.name == "Decisão" for c in msg.embeds[0].fields):
+                return "pendente", False
 
-        canal = bot.get_channel(ID_CANAL_ALISTAMENTOS)
-        if canal is None:
-            print("Canal de alistamentos não encontrado. Confira o ID_CANAL_ALISTAMENTOS.")
-            await interaction.followup.send(
-                "❌ Não consegui enviar seu alistamento agora. Avise a staff.",
-                ephemeral=True,
-            )
-            return
+    ficha = discord.Embed(title="📋 Novo alistamento", color=COR_EMBED)
+    ficha.add_field(name="Usuário", value=f"{membro.mention} ({membro})", inline=False)
+    ficha.add_field(name="Nome / codinome", value=d["nome"], inline=False)
+    ficha.add_field(name="Idade", value=d["idade"], inline=True)
+    ficha.add_field(name="Esquadrão", value=d["esquadrao"], inline=True)
+    ficha.add_field(name="Microfone", value=d["mic"], inline=True)
+    ficha.add_field(name="Experiência", value=d["experiencia"], inline=False)
+    ficha.add_field(name="Disponibilidade", value=d["disponibilidade"], inline=False)
+    ficha.add_field(name="Motivo", value=d["motivo"], inline=False)
+    # o bot lê este ID quando alguém clica em Aprovar/Reprovar (não apague)
+    ficha.set_footer(text=marca)
+    await canal.send(embed=ficha, view=BotoesDecisao())
 
-        ficha = discord.Embed(title="📋 Novo alistamento", color=COR_EMBED)
-        ficha.add_field(
-            name="Usuário",
-            value=f"{interaction.user.mention} ({interaction.user})",
-            inline=False,
-        )
-        ficha.add_field(name="Nome / codinome", value=self.nome.value, inline=False)
-        ficha.add_field(name="Experiência", value=self.experiencia.value, inline=False)
-        ficha.add_field(name="Horários", value=self.horario.value, inline=False)
-        ficha.add_field(name="Motivo", value=self.motivo.value, inline=False)
-        # o bot lê este ID quando alguém clica em Aprovar/Reprovar (não apague)
-        ficha.set_footer(text=f"ID do candidato: {interaction.user.id}")
-
-        try:
-            await canal.send(embed=ficha, view=BotoesDecisao())
-        except discord.Forbidden:
-            print("Sem permissão no canal de alistamentos (Ver Canal, Enviar Mensagens, Inserir Links).")
-            await interaction.followup.send(
-                "❌ Não consegui enviar seu alistamento agora. Avise a staff.",
-                ephemeral=True,
-            )
-            return
-
-        try:
-            await interaction.user.send(CONFIRMACAO_DM)
-            aviso = "✅ Alistamento enviado! Confirmei também por mensagem privada."
-        except discord.Forbidden:
-            aviso = (
-                "✅ Alistamento enviado! Não consegui te mandar mensagem privada "
-                "(suas DMs estão fechadas), então confirmo por aqui."
-            )
-        await interaction.followup.send(aviso, ephemeral=True)
+    try:
+        await membro.send(CONFIRMACAO_DM)
+        return "ok", True
+    except discord.HTTPException:
+        return "ok", False
 
 
 class BotaoAlistamento(discord.ui.View):
@@ -424,14 +446,6 @@ class BotaoAlistamento(discord.ui.View):
                 emoji="🌐",
             ))
 
-    @discord.ui.button(
-        label="Alistar-se",
-        style=discord.ButtonStyle.success,
-        emoji="🎖️",
-        custom_id="azov_alistar",
-    )
-    async def alistar(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.send_modal(FormularioAlistamento())
 
 
 # ============================================================
@@ -469,7 +483,6 @@ ja_publicou = False  # evita repetir tudo se o Discord reconectar
 @bot.event
 async def setup_hook():
     # faz os botões continuarem funcionando depois que o bot reinicia
-    bot.add_view(BotaoAlistamento())
     bot.add_view(BotoesDecisao())
 
 
