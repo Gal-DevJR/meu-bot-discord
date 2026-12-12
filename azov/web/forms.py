@@ -26,7 +26,7 @@ def parse_application(form: Any) -> tuple[dict[str, str] | None, str | None]:
     if not (name and experience and motivation and form.get("regras")):
         return None, "Preencha todos os campos e aceite as regras."
 
-    if not age.isdigit() or not 13 <= int(age) <= 99:
+    if not (age.isascii() and age.isdecimal()) or not 13 <= int(age) <= 99:
         return None, "Informe uma idade válida (a partir de 13 anos)."
 
     if squad not in ESQUADROES or microphone not in ("Sim", "Não"):
