@@ -14,10 +14,18 @@ from azov.web.app import create_web_app
 logger = logging.getLogger(__name__)
 
 
+def run_web_server(web_app, port: int) -> None:
+    """Run the web server; log the reason if it stops."""
+    try:
+        serve(web_app, host="0.0.0.0", port=port, threads=4)
+    except Exception:
+        logger.exception("O servidor web parou de funcionar.")
+
+
 def main() -> None:
     """Start the web server and the Discord client."""
-    settings = Settings.from_environment()
     configure_logging()
+    settings = Settings.from_environment()
 
     if not settings.bot_token:
         raise SystemExit("A variável de ambiente TOKEN não foi configurada.")
@@ -26,13 +34,8 @@ def main() -> None:
     web_app = create_web_app(bot, settings)
 
     web_thread = threading.Thread(
-        target=serve,
-        kwargs={
-            "app": web_app,
-            "host": "0.0.0.0",
-            "port": settings.port,
-            "threads": 4,
-        },
+        target=run_web_server,
+        args=(web_app, settings.port),
         name="azov-web-server",
         daemon=True,
     )
