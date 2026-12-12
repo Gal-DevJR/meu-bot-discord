@@ -37,6 +37,14 @@ class ApplicationFormTests(unittest.TestCase):
         self.assertIsNone(data)
         self.assertIn("idade válida", error)
 
+    def test_non_ascii_digits_in_age_are_rejected(self) -> None:
+        for bad_age in ("²", "٢١", "２１", "2 1", ""):
+            form = self.valid_form()
+            form["idade"] = bad_age
+            data, error = parse_application(form)
+            self.assertIsNone(data, bad_age)
+            self.assertIn("idade", error)
+
     def test_missing_availability_is_rejected(self) -> None:
         form = self.valid_form()
         form["disp"] = []
