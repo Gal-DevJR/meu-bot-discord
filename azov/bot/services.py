@@ -7,12 +7,18 @@ from typing import TypedDict
 
 import discord
 from discord.ext import commands
+from discord.utils import escape_markdown, escape_mentions
 
-from azov.config import COR_EMBED, ID_CANAL_ALISTAMENTOS
+from azov.config import COR_EMBED, ID_CANAL_ALISTAMENTOS, ID_CARGO_RECRUTA
 from azov.bot.views import DecisionView
 from textos.mensagens import CONFIRMACAO_DM
 
 logger = logging.getLogger(__name__)
+
+
+def _safe(text: str) -> str:
+    """Neutraliza markdown (links disfarçados) e menções no texto digitado pelo candidato."""
+    return escape_mentions(escape_markdown(text))
 
 
 class ApplicationData(TypedDict):
@@ -61,6 +67,9 @@ async def _submit_application(
         logger.exception("Falha ao consultar o membro %s no Discord.", candidate_id)
         return "erro", False
 
+    if any(role.id == ID_CARGO_RECRUTA for role in member.roles):
+        return "recruta", False
+
     marker = f"ID do candidato: {candidate_id}"
 
     try:
@@ -81,23 +90,27 @@ async def _submit_application(
         color=discord.Color(COR_EMBED),
     )
     application_embed.add_field(
-        name="Usuário", value=f"{member.mention} ({member})", inline=False
+        name="Usuário", value=f"{member.mention} ({_safe(str(member))})", inline=False
     )
-    application_embed.add_field(name="Nome / codinome", value=data["nome"], inline=False)
+    application_embed.add_field(name="Nome / codinome", value=_safe(data["nome"]), inline=False)
     application_embed.add_field(name="Idade", value=data["idade"], inline=True)
-    application_embed.add_field(name="Esquadrão", value=data["esquadrao"], inline=True)
+    application_embed.add_field(name="Esquadrão", value=_safe(data["esquadrao"]), inline=True)
     application_embed.add_field(name="Microfone", value=data["mic"], inline=True)
     application_embed.add_field(
-        name="Experiência", value=data["experiencia"], inline=False
+        name="Experiência", value=_safe(data["experiencia"]), inline=False
     )
     application_embed.add_field(
-        name="Disponibilidade", value=data["disponibilidade"], inline=False
+        name="Disponibilidade", value=_safe(data["disponibilidade"]), inline=False
     )
-    application_embed.add_field(name="Motivo", value=data["motivo"], inline=False)
+    application_embed.add_field(name="Motivo", value=_safe(data["motivo"]), inline=False)
     application_embed.set_footer(text=marker)
 
     try:
-        await channel.send(embed=application_embed, view=DecisionView())
+        await channel.send(
+            embed=application_embed,
+            view=DecisionView(),
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
     except discord.HTTPException:
         logger.exception("Não foi possível publicar a ficha de %s.", candidate_id)
         return "erro", False
