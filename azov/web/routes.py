@@ -6,6 +6,8 @@ import asyncio
 import hmac
 import logging
 import secrets
+import threading
+import time
 import urllib.parse
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from http.client import HTTPException as HttpClientError
@@ -28,6 +30,36 @@ from azov.web.forms import parse_application
 logger = logging.getLogger(__name__)
 
 
+class _Limiter:
+    """Limite simples em memória: no máximo `limit` usos por `window` segundos para cada chave."""
+
+    def __init__(self, limit: int, window: float) -> None:
+        self.limit = limit
+        self.window = window
+        self._hits: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str = "global") -> bool:
+        now = time.monotonic()
+        with self._lock:
+            # Descarta registros antigos para a memória não crescer.
+            for old_key in [k for k, v in self._hits.items() if not v or now - v[-1] > self.window]:
+                del self._hits[old_key]
+            hits = [t for t in self._hits.get(key, []) if now - t <= self.window]
+            if len(hits) >= self.limit:
+                self._hits[key] = hits
+                return False
+            hits.append(now)
+            self._hits[key] = hits
+            return True
+
+    def release(self, key: str) -> None:
+        """Devolve o último uso (quando o envio falhou por erro nosso)."""
+        with self._lock:
+            if self._hits.get(key):
+                self._hits[key].pop()
+
+
 def _same(first: str, second: str) -> bool:
     """Compare two secrets in constant time, even if they contain non-ASCII characters."""
     return hmac.compare_digest(first.encode("utf-8"), second.encode("utf-8"))
@@ -41,6 +73,10 @@ def _back_to_form(error: str):
 def register_routes(app, bot, settings: Settings) -> None:
     # O blueprint nasce aqui dentro: assim cada app criado tem o seu e o factory pode ser chamado mais de uma vez.
     web = Blueprint("web", __name__)
+
+    # Máx. 30 trocas de login por minuto no site inteiro; 1 envio de ficha por usuário a cada 60 s.
+    login_limiter = _Limiter(limit=30, window=60)
+    submit_limiter = _Limiter(limit=1, window=60)
 
     @web.get("/")
     def home():
@@ -81,6 +117,9 @@ def register_routes(app, bot, settings: Settings) -> None:
         authorization_code = request.args.get("code", "")
         if not authorization_code:
             return _back_to_form("Não recebi a confirmação do Discord. Tente novamente.")
+
+        if not login_limiter.allow():
+            return _back_to_form("Muitas pessoas entrando agora. Tente de novo em 1 minuto.")
 
         try:
             token_response = discord_api_request(
@@ -162,6 +201,9 @@ def register_routes(app, bot, settings: Settings) -> None:
                 "O sistema ainda está iniciando. Tente novamente em instantes."
             )
 
+        if not submit_limiter.allow(user["id"]):
+            return _back_to_form("Aguarde 1 minuto antes de enviar outra ficha.")
+
         future = None
         try:
             future = asyncio.run_coroutine_threadsafe(
@@ -172,11 +214,13 @@ def register_routes(app, bot, settings: Settings) -> None:
         except FutureTimeoutError:
             if future is not None:
                 future.cancel()
+            submit_limiter.release(user["id"])
             logger.exception("Tempo limite ao encaminhar um formulário para o Discord.")
             return _back_to_form(
                 "Não consegui enviar agora. Tente de novo em instantes."
             )
         except Exception:
+            submit_limiter.release(user["id"])
             logger.exception("Falha ao encaminhar um formulário para o Discord.")
             return _back_to_form(
                 "Não consegui enviar agora. Tente de novo em instantes."
@@ -188,7 +232,10 @@ def register_routes(app, bot, settings: Settings) -> None:
             )
         if status == "pendente":
             return _back_to_form("Você já tem um alistamento em análise.")
+        if status == "recruta":
+            return _back_to_form("Você já é Recruta. Não precisa se alistar de novo.")
         if status != "ok":
+            submit_limiter.release(user["id"])
             return _back_to_form("Não consegui enviar agora. Avise a staff.")
 
         session["enviado"] = {"dm": dm_sent}
