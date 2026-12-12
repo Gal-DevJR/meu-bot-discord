@@ -17,7 +17,14 @@ logger = logging.getLogger(__name__)
 def run_web_server(web_app, port: int) -> None:
     """Run the web server; log the reason if it stops."""
     try:
-        serve(web_app, host="0.0.0.0", port=port, threads=4)
+        serve(
+            web_app,
+            host="0.0.0.0",
+            port=port,
+            threads=4,
+            max_request_body_size=65536,
+            channel_timeout=30,
+        )
     except Exception:
         logger.exception("O servidor web parou de funcionar.")
 
