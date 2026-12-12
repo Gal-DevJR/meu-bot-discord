@@ -98,9 +98,9 @@ Boa permanência.
 """
 
 CONFIRMACAO_DM = (
-    "**ALISTAMENTO ENVIADO**\\n\\n"
-    "Sua ficha foi enviada com sucesso e está aguardando análise da equipe.\\n\\n"
-    "Assim que houver uma atualização, você será informado por aqui.\\n\\n"
+    "**ALISTAMENTO ENVIADO**\n\n"
+    "Sua ficha foi enviada com sucesso e está aguardando análise da equipe.\n\n"
+    "Assim que houver uma atualização, você será informado por aqui.\n\n"
     "Agradecemos pela sua inscrição!"
 )
 
@@ -121,9 +121,9 @@ Boa permanência.
 """
 
 CONFIRMACAO_DM = (
-    "**ALISTAMENTO ENVIADO**\\n\\n"
-    "Sua ficha foi enviada com sucesso e está aguardando análise da equipe.\\n\\n"
-    "Assim que houver uma atualização, você será informado por aqui.\\n\\n"
+    "**ALISTAMENTO ENVIADO**\n\n"
+    "Sua ficha foi enviada com sucesso e está aguardando análise da equipe.\n\n"
+    "Assim que houver uma atualização, você será informado por aqui.\n\n"
     "Agradecemos pela sua inscrição!"
 )
 
