@@ -8,7 +8,7 @@ import logging
 import secrets
 import urllib.parse
 from concurrent.futures import TimeoutError as FutureTimeoutError
-from urllib.error import HTTPError, URLError
+from http.client import HTTPException as HttpClientError
 
 from flask import (
     Blueprint,
@@ -26,7 +26,11 @@ from azov.web.discord_api import discord_api_request
 from azov.web.forms import parse_application
 
 logger = logging.getLogger(__name__)
-web = Blueprint("web", __name__)
+
+
+def _same(first: str, second: str) -> bool:
+    """Compare two secrets in constant time, even if they contain non-ASCII characters."""
+    return hmac.compare_digest(first.encode("utf-8"), second.encode("utf-8"))
 
 
 def _back_to_form(error: str):
@@ -35,6 +39,9 @@ def _back_to_form(error: str):
 
 
 def register_routes(app, bot, settings: Settings) -> None:
+    # O blueprint nasce aqui dentro: assim cada app criado tem o seu e o factory pode ser chamado mais de uma vez.
+    web = Blueprint("web", __name__)
+
     @web.get("/")
     def home():
         # Used by the hosting provider's health check.
@@ -47,7 +54,6 @@ def register_routes(app, bot, settings: Settings) -> None:
 
         state = secrets.token_urlsafe(32)
         session["oauth_state"] = state
-        session.modified = True
 
         parameters = urllib.parse.urlencode(
             {
@@ -68,7 +74,7 @@ def register_routes(app, bot, settings: Settings) -> None:
         if (
             request.args.get("error")
             or not expected_state
-            or not hmac.compare_digest(expected_state, received_state)
+            or not _same(expected_state, received_state)
         ):
             return _back_to_form("Login cancelado ou expirado. Tente de novo.")
 
@@ -89,7 +95,7 @@ def register_routes(app, bot, settings: Settings) -> None:
             )
             access_token = token_response["access_token"]
             user = discord_api_request("/users/@me", access_token=access_token)
-        except (HTTPError, URLError, TimeoutError, ValueError, KeyError):
+        except (OSError, HttpClientError, ValueError, KeyError):
             logger.exception("Falha durante a autenticação OAuth2 do Discord.")
             return _back_to_form("Não consegui confirmar sua conta. Tente de novo.")
 
@@ -138,7 +144,7 @@ def register_routes(app, bot, settings: Settings) -> None:
         expected_csrf = session.get("csrf", "")
         if (
             not expected_csrf
-            or not hmac.compare_digest(expected_csrf, received_csrf)
+            or not _same(expected_csrf, received_csrf)
             or request.form.get("site")
         ):
             return _back_to_form(
@@ -170,7 +176,7 @@ def register_routes(app, bot, settings: Settings) -> None:
             return _back_to_form(
                 "Não consegui enviar agora. Tente de novo em instantes."
             )
-        except (ValueError, RuntimeError):
+        except Exception:
             logger.exception("Falha ao encaminhar um formulário para o Discord.")
             return _back_to_form(
                 "Não consegui enviar agora. Tente de novo em instantes."
