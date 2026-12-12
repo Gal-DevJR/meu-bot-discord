@@ -1,0 +1,113 @@
+"""Application submission and Discord-side recruitment workflows."""
+
+from __future__ import annotations
+
+import logging
+from typing import TypedDict
+
+import discord
+from discord.ext import commands
+
+from azov.config import COR_EMBED, ID_CANAL_ALISTAMENTOS
+from azov.bot.views import DecisionView
+from textos.mensagens import CONFIRMACAO_DM
+
+logger = logging.getLogger(__name__)
+
+
+class ApplicationData(TypedDict):
+    nome: str
+    idade: str
+    esquadrao: str
+    mic: str
+    experiencia: str
+    motivo: str
+    disponibilidade: str
+
+
+async def submit_application(
+    bot: commands.Bot,
+    candidate_id: int,
+    data: ApplicationData,
+) -> tuple[str, bool]:
+    """Validate membership, prevent duplicate pending applications, and post the form."""
+    lock = bot.get_application_lock(candidate_id)  # type: ignore[attr-defined]
+    async with lock:
+        return await _submit_application(bot, candidate_id, data)
+
+
+async def _submit_application(
+    bot: commands.Bot,
+    candidate_id: int,
+    data: ApplicationData,
+) -> tuple[str, bool]:
+    channel = bot.get_channel(ID_CANAL_ALISTAMENTOS)
+    if channel is None:
+        try:
+            channel = await bot.fetch_channel(ID_CANAL_ALISTAMENTOS)
+        except discord.HTTPException:
+            logger.exception("Não foi possível localizar o canal de alistamentos.")
+            return "erro", False
+
+    if not isinstance(channel, discord.TextChannel):
+        logger.error("O ID_CANAL_ALISTAMENTOS não aponta para um canal de texto.")
+        return "erro", False
+
+    try:
+        member = await channel.guild.fetch_member(candidate_id)
+    except discord.NotFound:
+        return "fora", False
+    except discord.HTTPException:
+        logger.exception("Falha ao consultar o membro %s no Discord.", candidate_id)
+        return "erro", False
+
+    marker = f"ID do candidato: {candidate_id}"
+
+    try:
+        async for message in channel.history(limit=200):
+            if message.author.id != bot.user.id or not message.embeds:
+                continue
+
+            embed = message.embeds[0]
+            if embed.footer.text == marker:
+                if not any(field.name == "Decisão" for field in embed.fields):
+                    return "pendente", False
+    except discord.HTTPException:
+        logger.exception("Não foi possível consultar as fichas recentes.")
+        return "erro", False
+
+    application_embed = discord.Embed(
+        title="📋 Novo alistamento",
+        color=discord.Color(COR_EMBED),
+    )
+    application_embed.add_field(
+        name="Usuário", value=f"{member.mention} ({member})", inline=False
+    )
+    application_embed.add_field(name="Nome / codinome", value=data["nome"], inline=False)
+    application_embed.add_field(name="Idade", value=data["idade"], inline=True)
+    application_embed.add_field(name="Esquadrão", value=data["esquadrao"], inline=True)
+    application_embed.add_field(name="Microfone", value=data["mic"], inline=True)
+    application_embed.add_field(
+        name="Experiência", value=data["experiencia"], inline=False
+    )
+    application_embed.add_field(
+        name="Disponibilidade", value=data["disponibilidade"], inline=False
+    )
+    application_embed.add_field(name="Motivo", value=data["motivo"], inline=False)
+    application_embed.set_footer(text=marker)
+
+    try:
+        await channel.send(embed=application_embed, view=DecisionView())
+    except discord.HTTPException:
+        logger.exception("Não foi possível publicar a ficha de %s.", candidate_id)
+        return "erro", False
+
+    try:
+        await member.send(CONFIRMACAO_DM)
+        return "ok", True
+    except discord.HTTPException:
+        logger.info(
+            "A ficha foi enviada, mas a DM de confirmação falhou (%s).",
+            candidate_id,
+        )
+        return "ok", False
