@@ -19,20 +19,20 @@ async def process_decision(
 ) -> None:
     if interaction.guild is None or not isinstance(interaction.user, discord.Member):
         await interaction.response.send_message(
-            "Esta ação só pode ser realizada dentro do servidor.", ephemeral=True
+            "Esta ação só pode ser realizada dentro do servidor do AZOV.", ephemeral=True
         )
         return
 
     if not interaction.user.guild_permissions.manage_roles:
         await interaction.response.send_message(
-            "Só a staff pode decidir alistamentos.", ephemeral=True
+            "Somente membros da equipe podem aprovar ou reprovar fichas de alistamento.", ephemeral=True
         )
         return
 
     message = interaction.message
     if message is None:
         await interaction.response.send_message(
-            "Não consegui localizar a ficha deste alistamento.", ephemeral=True
+            "Não foi possível localizar a ficha de alistamento. Verifique se ela ainda está disponível no canal.", ephemeral=True
         )
         return
 
@@ -46,20 +46,20 @@ async def process_decision(
         except discord.HTTPException:
             logger.exception("Não foi possível recarregar a ficha %s.", message.id)
             await interaction.followup.send(
-                "Não consegui consultar a ficha. Tente novamente.", ephemeral=True
+                "Não foi possível consultar os dados desta ficha no momento. Tente novamente em instantes.", ephemeral=True
             )
             return
 
         if not latest_message.embeds:
             await interaction.followup.send(
-                "Não consegui localizar os dados desta ficha.", ephemeral=True
+                "Não foi possível identificar os dados necessários nesta ficha. Verifique se as informações estão completas.", ephemeral=True
             )
             return
 
         current_embed = latest_message.embeds[0]
         if any(field.name == "Decisão" for field in current_embed.fields):
             await interaction.followup.send(
-                "Esta ficha já recebeu uma decisão.", ephemeral=True
+                "Esta ficha já foi analisada e recebeu uma decisão da equipe.", ephemeral=True
             )
             return
 
@@ -67,7 +67,7 @@ async def process_decision(
         prefix = "ID do candidato: "
         if not footer.startswith(prefix):
             await interaction.followup.send(
-                "Não consegui identificar o candidato nesta ficha.", ephemeral=True
+                "Não foi possível identificar o candidato vinculado a esta ficha. Verifique as informações registradas.", ephemeral=True
             )
             return
 
@@ -75,7 +75,7 @@ async def process_decision(
             candidate_id = int(footer.removeprefix(prefix).strip())
         except ValueError:
             await interaction.followup.send(
-                "O identificador do candidato nesta ficha é inválido.", ephemeral=True
+                "O identificador do candidato registrado nesta ficha é inválido. Verifique os dados antes de prosseguir.", ephemeral=True
             )
             return
 
@@ -83,13 +83,13 @@ async def process_decision(
             member = await interaction.guild.fetch_member(candidate_id)
         except discord.NotFound:
             await interaction.followup.send(
-                "Essa pessoa não está mais no servidor.", ephemeral=True
+                "Não foi possível localizar o candidato no servidor. Ele pode ter saído da comunidade.", ephemeral=True
             )
             return
         except discord.HTTPException:
             logger.exception("Falha ao consultar o candidato %s.", candidate_id)
             await interaction.followup.send(
-                "Não consegui consultar o candidato. Tente novamente.", ephemeral=True
+                "Não foi possível consultar as informações do candidato no momento. Tente novamente em instantes.", ephemeral=True
             )
             return
 
@@ -97,7 +97,7 @@ async def process_decision(
             role = interaction.guild.get_role(ID_CARGO_RECRUTA)
             if role is None:
                 await interaction.followup.send(
-                    "Cargo Recruta não encontrado. Confira ID_CARGO_RECRUTA.",
+                    "Não foi possível localizar o cargo de Recruta. Verifique a configuração do cargo no sistema.",
                     ephemeral=True,
                 )
                 return
@@ -106,15 +106,15 @@ async def process_decision(
                 await member.add_roles(role, reason="Alistamento aprovado")
             except discord.Forbidden:
                 await interaction.followup.send(
-                    "Não consegui atribuir o cargo. Verifique se o cargo do bot está "
-                    "acima de Recruta e se ele tem a permissão Gerenciar Cargos.",
+                    "Não foi possível atribuir o cargo de Recruta ao candidato. Verifique se o cargo do bot está "
+                    "acima de Recruta na hierarquia do servidor e se ele possui a permissão Gerenciar Cargos.",
                     ephemeral=True,
                 )
                 return
             except discord.HTTPException:
                 logger.exception("Falha ao atribuir o cargo Recruta a %s.", candidate_id)
                 await interaction.followup.send(
-                    "O Discord não aceitou a alteração de cargo. Tente novamente.",
+                    "O Discord não permitiu concluir a alteração do cargo. Tente novamente em instantes.",
                     ephemeral=True,
                 )
                 return
@@ -133,7 +133,7 @@ async def process_decision(
         except discord.HTTPException:
             logger.exception("Não foi possível atualizar a ficha %s.", message.id)
             await interaction.followup.send(
-                "A ação foi processada, mas não consegui atualizar a ficha no canal.",
+                "A decisão foi processada, mas não foi possível atualizar a ficha no canal. Verifique o ocorrido e atualize o registro manualmente, se necessário.",
                 ephemeral=True,
             )
             return
@@ -143,8 +143,8 @@ async def process_decision(
             await member.send(notification)
         except discord.HTTPException:
             await interaction.followup.send(
-                "Decisão registrada, mas não consegui avisar o candidato por mensagem "
-                "privada. Verifique as configurações de DM dele.",
+                "A decisão foi registrada, mas não foi possível notificar o candidato por mensagem "
+                "privada. Verifique se ele permite receber mensagens de membros do servidor.",
                 ephemeral=True,
             )
 
