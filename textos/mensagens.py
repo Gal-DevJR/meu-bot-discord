@@ -13,7 +13,15 @@ TITULO = "POLÍTICA DE CONDUTA E CONVIVÊNCIA | AZOV"
 
 BEM_VINDO = "Bem-vindo ao **{servidor}**! 🪖"
 
-INTRO = "Para a convivência ser boa para todos, siga as regras abaixo:"
+INTRO = """
+Seja bem-vindo ao AZOV!
+
+Para manter um ambiente organizado, respeitoso e agradável para todos, é importante que cada membro conheça e siga as regras da comunidade.
+
+Leia as orientações com atenção e procure respeitá-las durante sua participação. Elas existem para garantir uma boa convivência entre os membros e manter o bom funcionamento da nossa comunidade.
+
+Em caso de dúvidas, entre em contato com a administração.
+"""
 
 # Onde denunciar (usado na regra 11). Quando criar o canal, troque por algo como:
 # ONDE_DENUNCIAR = "no canal <#ID_DO_CANAL>"
@@ -90,8 +98,10 @@ Boa permanência.
 """
 
 CONFIRMACAO_DM = (
-    "✅ Seu alistamento foi enviado! "
-    "Nossa equipe vai analisar e entrar em contato por aqui."
+    "**ALISTAMENTO ENVIADO**\\n\\n"
+    "Sua ficha foi enviada com sucesso e está aguardando análise da equipe.\\n\\n"
+    "Assim que houver uma atualização, você será informado por aqui.\\n\\n"
+    "Agradecemos pela sua inscrição!"
 )
 
 
@@ -111,8 +121,10 @@ Boa permanência.
 """
 
 CONFIRMACAO_DM = (
-    "✅ Seu alistamento foi enviado! "
-    "Nossa equipe vai analisar e entrar em contato por aqui."
+    "**ALISTAMENTO ENVIADO**\\n\\n"
+    "Sua ficha foi enviada com sucesso e está aguardando análise da equipe.\\n\\n"
+    "Assim que houver uma atualização, você será informado por aqui.\\n\\n"
+    "Agradecemos pela sua inscrição!"
 )
 
 MSG_APROVADO = (
