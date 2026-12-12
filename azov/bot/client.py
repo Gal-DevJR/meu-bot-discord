@@ -55,6 +55,7 @@ class AzovBot(commands.Bot):
 
         if self._startup_messages_published or bot_user is None:
             return
+        self._startup_messages_published = True
 
         await self._publish_startup_message(
             ID_CANAL_REGRAS,
@@ -70,7 +71,6 @@ class AzovBot(commands.Bot):
             ),
             "boas-vindas",
         )
-        self._startup_messages_published = True
 
     async def _publish_startup_message(
         self,
