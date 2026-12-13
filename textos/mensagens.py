@@ -88,13 +88,13 @@ RESPOSTA_OI = "Fala, {usuario}!"
 BOAS_VINDAS_TITULO = "Bem-vindo ao AZOV"
 
 LORE = """
-Sua jornada começa aqui.
+A Brigada de Assalto AZOV surgiu em 2026, na Ucrânia, por iniciativa de um pequeno grupo de veteranos militares. A proposta era estabelecer uma Companhia Militar Privada de amplo espectro de atuação, voltada à prestação de serviços especializados em operações especiais e missões de alto valor.
 
-Antes de prosseguir, reserve um momento para conhecer as regras da comunidade e realizar seu alistamento. Nossa equipe estará disponível para orientar você durante esse processo.
+A companhia foi concebida para reunir profissionais de diferentes especialidades sob uma única estrutura, permitindo atender a diferentes demandas operacionais.
 
-Após concluir sua entrada, familiarize-se com os canais, conheça os demais membros e encontre seu lugar na comunidade.
+Atualmente, a AZOV possui um campo de atuação diversificado, abrangendo diferentes modalidades de operações militares especializadas. Entre suas áreas de atuação estão operações de assalto, reconhecimento, ações aeromóveis, operações antitanque e outras atividades de caráter especializado.
 
-Boa permanência.
+Essa diversidade reflete a proposta original da companhia: reunir diferentes especialidades e capacidades operacionais sob uma mesma organização, permitindo sua atuação em missões de naturezas distintas.
 """
 
 CONFIRMACAO_DM = (
@@ -111,13 +111,13 @@ CONFIRMACAO_DM = (
 BOAS_VINDAS_TITULO = "Bem-vindo ao AZOV"
 
 LORE = """
-Sua jornada começa aqui.
+A Brigada de Assalto AZOV surgiu em 2026, na Ucrânia, por iniciativa de um pequeno grupo de veteranos militares. A proposta era estabelecer uma Companhia Militar Privada de amplo espectro de atuação, voltada à prestação de serviços especializados em operações especiais e missões de alto valor.
 
-Antes de prosseguir, reserve um momento para conhecer as regras da comunidade e realizar seu alistamento. Nossa equipe estará disponível para orientar você durante esse processo.
+A companhia foi concebida para reunir profissionais de diferentes especialidades sob uma única estrutura, permitindo atender a diferentes demandas operacionais.
 
-Após concluir sua entrada, familiarize-se com os canais, conheça os demais membros e encontre seu lugar na comunidade.
+Atualmente, a AZOV possui um campo de atuação diversificado, abrangendo diferentes modalidades de operações militares especializadas. Entre suas áreas de atuação estão operações de assalto, reconhecimento, ações aeromóveis, operações antitanque e outras atividades de caráter especializado.
 
-Boa permanência.
+Essa diversidade reflete a proposta original da companhia: reunir diferentes especialidades e capacidades operacionais sob uma mesma organização, permitindo sua atuação em missões de naturezas distintas.
 """
 
 CONFIRMACAO_DM = (
