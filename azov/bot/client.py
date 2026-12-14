@@ -68,6 +68,7 @@ class AzovBot(commands.Bot):
                 channel,
                 bot_user,
                 RecruitmentLinkView(self.settings),
+                self.settings,
             ),
             "boas-vindas",
         )
