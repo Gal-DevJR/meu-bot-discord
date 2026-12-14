@@ -169,8 +169,8 @@ def register_routes(app, bot, settings: Settings) -> None:
     def application_banner():
         return send_from_directory(
             settings.project_dir / "imagens",
-            "alistamento.webp",
-            mimetype="image/webp",
+            "banner_emblema_novo.png",
+            mimetype="image/png",
             max_age=86400,
         )
 

@@ -16,6 +16,7 @@ ID_CANAL_ALISTAMENTOS = 1580738698100744304
 ID_CARGO_RECRUTA = 1580467761119895593
 
 BANNER_ARQUIVO = "imagens/banner.png"
+BANNER_RECRUTAMENTO_ARQUIVO = "imagens/banner_emblema_novo.png"
 COR_EMBED = 0xFFDD00
 COR_APROVADO = 0x2ECC71
 COR_REPROVADO = 0xE74C3C
@@ -83,6 +84,17 @@ class Settings:
     @property
     def has_banner(self) -> bool:
         path = self.banner_path
+        return path is not None and path.is_file()
+
+    @property
+    def recruitment_banner_path(self) -> Path | None:
+        if not BANNER_RECRUTAMENTO_ARQUIVO:
+            return None
+        return self.project_dir / BANNER_RECRUTAMENTO_ARQUIVO
+
+    @property
+    def has_recruitment_banner(self) -> bool:
+        path = self.recruitment_banner_path
         return path is not None and path.is_file()
 
 

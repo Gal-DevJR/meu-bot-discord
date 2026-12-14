@@ -55,14 +55,25 @@ def build_rules_embeds(server_name: str, settings: Settings) -> list[discord.Emb
     return embeds
 
 
-def build_welcome_embed() -> discord.Embed:
+def build_welcome_embed(settings: Settings) -> discord.Embed:
     embed = discord.Embed(
         title=BOAS_VINDAS_TITULO,
         description=LORE,
         color=discord.Color(COR_EMBED),
     )
     embed.set_footer(text=NOTA)
+    if settings.has_recruitment_banner:
+        embed.set_image(url="attachment://banner-emblema-novo.png")
     return embed
+
+
+def create_recruitment_banner_file(settings: Settings) -> list[discord.File]:
+    """Create the recruitment banner attachment for the public welcome message."""
+    if not settings.has_recruitment_banner:
+        return []
+
+    assert settings.recruitment_banner_path is not None
+    return [discord.File(settings.recruitment_banner_path, filename="banner-emblema-novo.png")]
 
 
 def create_banner_file(settings: Settings) -> list[discord.File]:
@@ -98,17 +109,18 @@ async def publish_welcome(
     channel: discord.TextChannel,
     bot_user: discord.ClientUser,
     recruitment_view: discord.ui.View,
+    settings: Settings,
 ) -> None:
-    embed = build_welcome_embed()
+    embed = build_welcome_embed(settings)
 
     async for message in channel.history(limit=100):
         if (
             message.author.id == bot_user.id
             and any(item.title == BOAS_VINDAS_TITULO for item in message.embeds)
         ):
-            await message.edit(embed=embed, view=recruitment_view)
+            await message.edit(embed=embed, view=recruitment_view, attachments=create_recruitment_banner_file(settings))
             logger.info("Mensagem de boas-vindas atualizada em #%s.", channel.name)
             return
 
-    await channel.send(embed=embed, view=recruitment_view)
+    await channel.send(embed=embed, view=recruitment_view, files=create_recruitment_banner_file(settings))
     logger.info("Mensagem de boas-vindas publicada em #%s.", channel.name)
