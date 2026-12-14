@@ -168,8 +168,7 @@ def register_routes(app, bot, settings: Settings) -> None:
     @web.get("/banner/alistamento.png")
     def application_banner():
         return send_from_directory(
-            settings.project_dir / "imagens",
-            "banner_emblema_novo.png",
+            settings.project_dir / "imagens/banner_emblema_novo.png, e
             mimetype="image/png",
             max_age=86400,
         )
