@@ -59,6 +59,10 @@ REGRAS = [
         "Os integrantes devem utilizar no Discord o mesmo nome empregado no jogo, ou apelido reconhecido pela equipe, a fim de facilitar a identificação mútua. Não é exigido o uso do nome real.",
     ),
     (
+        "Presença nos canais de voz",
+        "Sempre que estiverem jogando Arma Reforger, todos os integrantes devem permanecer conectados a um canal de voz do Discord. A medida permite que os demais membros identifiquem quem está online e possam se juntar à partida. Não é obrigatório falar ou utilizar o microfone; basta permanecer na call enquanto estiver jogando.",
+    ),
+    (
         "Spam e flood",
         "São vedados o spam, a repetição de mensagens (flood) e o uso excessivo de comandos.",
     ),
